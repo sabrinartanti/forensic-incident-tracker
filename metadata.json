@@ -1,0 +1,6 @@
+{
+  "name": "FIT: Forensic Incident Tracker",
+  "description": "Enterprise productivity platform for incident responders and Blue Teams featuring forensic tracking, OCR simulation, automated threat tagging, and SitRep analytics dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

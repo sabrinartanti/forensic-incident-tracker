@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Catch-all default deny secure gate
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin(email) {
+      return email == 'artantisabrina2@gmail.com';
+    }
+
+    // Strict schema validator function
+    function isValidForensicReport(data) {
+      return data.keys().hasAll(['id', 'caseId', 'investigatorName', 'investigatorEmail', 'timestamp', 'toolUsed', 'findings', 'blockers', 'status', 'severity'])
+        && data.keys().size() <= 15
+        && data.id is string && data.id.size() <= 128
+        && data.caseId is string && data.caseId.size() <= 32
+        && data.investigatorName is string && data.investigatorName.size() <= 128
+        && data.investigatorEmail is string && data.investigatorEmail.size() <= 128
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.toolUsed is string && (data.toolUsed == 'Wireshark' || data.toolUsed == 'ExifTool' || data.toolUsed == 'Volatility' || data.toolUsed == 'Splunk' || data.toolUsed == 'Lainnya')
+        && data.findings is string && data.findings.size() <= 20000
+        && data.blockers is string && data.blockers.size() <= 20000
+        && data.status is string && (data.status == 'Open' || data.status == 'Investigating' || data.status == 'Resolved')
+        && data.severity is string && (data.severity == 'Low' || data.severity == 'Medium' || data.severity == 'High' || data.severity == 'Critical')
+        && (!data.keys().hasAny(['tags']) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string)));
+    }
+
+    match /reports/{reportId} {
+      allow read, list: if isSignedIn() && isEmailVerified();
+      
+      allow create: if isSignedIn() 
+        && isEmailVerified() 
+        && isValidId(reportId) 
+        && isValidForensicReport(request.resource.data)
+        && (request.resource.data.investigatorEmail == request.auth.token.email);
+        
+      allow update: if isSignedIn() 
+        && isEmailVerified() 
+        && isValidId(reportId) 
+        && isValidForensicReport(request.resource.data)
+        && (
+          // Authors can fully update their report
+          (resource.data.investigatorEmail == request.auth.token.email) ||
+          // Admins can update any report
+          isAdmin(request.auth.token.email) ||
+          // Other analysts can ONLY change status of a breach via affectedKeys helper
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        );
+        
+      allow delete: if isSignedIn() 
+        && isEmailVerified() 
+        && isValidId(reportId) 
+        && (
+          (resource.data.investigatorEmail == request.auth.token.email) || 
+          isAdmin(request.auth.token.email)
+        );
+    }
+
+    match /auditLogs/{logId} {
+      allow read, list: if isSignedIn();
+      allow create: if isSignedIn() 
+        && isValidId(logId) 
+        && request.resource.data.id == logId
+        && request.resource.data.operatorEmail != null;
+      // Audit logs are immutable - no update or delete is permitted for compliance integrity.
+      allow update, delete: if false;
+    }
+  }
+}

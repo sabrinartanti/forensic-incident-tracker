@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "ForensicReport": {
+      "title": "ForensicReport",
+      "description": "Definition of a Forensic Incident Report entry",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique report identifier"
+        },
+        "caseId": {
+          "type": "string",
+          "description": "Serial formatted case ID"
+        },
+        "investigatorName": {
+          "type": "string",
+          "description": "The name of the investigating analyst"
+        },
+        "investigatorEmail": {
+          "type": "string",
+          "description": "Verified email of the creator analyst"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Generation or storage date"
+        },
+        "toolUsed": {
+          "type": "string",
+          "enum": ["Wireshark", "ExifTool", "Volatility", "Splunk", "Lainnya"],
+          "description": "Forensic tool suite used"
+        },
+        "screenshotUrl": {
+          "type": "string",
+          "description": "Optional screenshot asset path"
+        },
+        "ocrText": {
+          "type": "string",
+          "description": "Optional smart screenshot extracted OCR text string"
+        },
+        "findings": {
+          "type": "string",
+          "description": "Analysis, key parameters and findings detailing the breach"
+        },
+        "blockers": {
+          "type": "string",
+          "description": "Forensic team dependencies or blockers"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Strategic threat keywords and categorization markers"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "Investigating", "Resolved"],
+          "description": "Breach life cycle state"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Calculated or assigned incident severity classification level"
+        }
+      },
+      "required": ["id", "caseId", "investigatorName", "investigatorEmail", "timestamp", "toolUsed", "findings", "blockers", "status", "severity"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "A compliance logging record of operational security and analyst actions in the system",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique log entry ID"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO format time of action execution"
+        },
+        "operatorEmail": {
+          "type": "string",
+          "description": "Email address of operator performing this operation"
+        },
+        "operatorName": {
+          "type": "string",
+          "description": "Display name of operator"
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["CREATE_REPORT", "UPDATE_REPORT", "DELETE_REPORT", "BULK_DELETE", "BULK_UPDATE_STATUS"],
+          "description": "Delineation of action type"
+        },
+        "details": {
+          "type": "string",
+          "description": "Detailed log statement explaining modifications made"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["INFO", "WARNING", "CRITICAL"],
+          "description": "The security classification or alert level of the action"
+        }
+      },
+      "required": ["id", "timestamp", "operatorEmail", "operatorName", "actionType", "details", "severity"]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": "ForensicReport",
+      "description": "Database containing all registered forensic incident reports"
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Database containing compliance, status revision, and deletion audit logs"
+    }
+  }
+}
